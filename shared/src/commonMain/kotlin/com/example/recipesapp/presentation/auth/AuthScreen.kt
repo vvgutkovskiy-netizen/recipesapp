@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -18,9 +19,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,8 +49,12 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import recipesapp.shared.generated.resources.Res
 import recipesapp.shared.generated.resources.auth_btn_sign_in
+import recipesapp.shared.generated.resources.auth_demo_hint
+import recipesapp.shared.generated.resources.auth_error_invalid_credentials
+import recipesapp.shared.generated.resources.auth_error_network
 import recipesapp.shared.generated.resources.auth_error_password_empty
 import recipesapp.shared.generated.resources.auth_error_password_short
+import recipesapp.shared.generated.resources.auth_error_unknown
 import recipesapp.shared.generated.resources.auth_error_username_empty
 import recipesapp.shared.generated.resources.auth_error_username_short
 import recipesapp.shared.generated.resources.auth_error_username_spaces
@@ -56,7 +63,6 @@ import recipesapp.shared.generated.resources.auth_password_label
 import recipesapp.shared.generated.resources.auth_password_placeholder
 import recipesapp.shared.generated.resources.auth_show_password
 import recipesapp.shared.generated.resources.auth_subtitle
-import recipesapp.shared.generated.resources.auth_success_message
 import recipesapp.shared.generated.resources.auth_title
 import recipesapp.shared.generated.resources.auth_username_label
 import recipesapp.shared.generated.resources.auth_username_placeholder
@@ -77,9 +83,20 @@ fun AuthScreen(
         viewModel.effect.collect { effect ->
             when (effect) {
                 is AuthEffect.SignInSuccess -> {
-                    val message = getString(Res.string.auth_success_message, effect.username)
-                    snackbarHostState.showSnackbar(message)
                     onSignInSuccess(effect.username)
+                }
+
+                is AuthEffect.ShowError -> {
+                    val message = when (val error = effect.error) {
+                        AuthError.InvalidCredentials -> getString(Res.string.auth_error_invalid_credentials)
+                        AuthError.Network -> getString(Res.string.auth_error_network)
+                        is AuthError.Server -> error.message
+                        AuthError.Unknown -> getString(Res.string.auth_error_unknown)
+                    }
+                    snackbarHostState.showSnackbar(
+                        message = message,
+                        duration = SnackbarDuration.Short
+                    )
                 }
             }
         }
@@ -150,6 +167,7 @@ fun AuthScreen(
                         value = state.username,
                         onValueChange = { viewModel.onIntent(AuthIntent.UsernameChanged(it)) },
                         modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isLoading,
                         label = { Text(stringResource(Res.string.auth_username_label)) },
                         placeholder = { Text(stringResource(Res.string.auth_username_placeholder)) },
                         singleLine = true,
@@ -175,6 +193,7 @@ fun AuthScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(passwordFocusRequester),
+                        enabled = !state.isLoading,
                         label = { Text(stringResource(Res.string.auth_password_label)) },
                         placeholder = { Text(stringResource(Res.string.auth_password_placeholder)) },
                         singleLine = true,
@@ -189,6 +208,7 @@ fun AuthScreen(
                         },
                         trailingIcon = {
                             TextButton(
+                                enabled = !state.isLoading,
                                 onClick = { viewModel.onIntent(AuthIntent.TogglePasswordVisibility) }
                             ) {
                                 Text(
@@ -208,8 +228,10 @@ fun AuthScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onDone = {
-                                keyboardController?.hide()
-                                viewModel.onIntent(AuthIntent.SignInClicked)
+                                if (!state.isLoading) {
+                                    keyboardController?.hide()
+                                    viewModel.onIntent(AuthIntent.SignInClicked)
+                                }
                             }
                         ),
                         shape = RoundedCornerShape(12.dp)
@@ -218,6 +240,7 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Button(
+                        enabled = !state.isLoading,
                         onClick = {
                             keyboardController?.hide()
                             viewModel.onIntent(AuthIntent.SignInClicked)
@@ -227,17 +250,37 @@ fun AuthScreen(
                             .height(52.dp),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text(
-                            text = stringResource(Res.string.auth_btn_sign_in),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(Res.string.auth_btn_sign_in),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            TextButton(onClick = onResetOnboarding) {
+            Text(
+                text = stringResource(Res.string.auth_demo_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            TextButton(
+                enabled = !state.isLoading,
+                onClick = onResetOnboarding
+            ) {
                 Text(stringResource(Res.string.btn_reset_onboarding))
             }
         }

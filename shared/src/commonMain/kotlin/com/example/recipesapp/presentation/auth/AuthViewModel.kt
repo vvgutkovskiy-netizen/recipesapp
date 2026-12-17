@@ -3,6 +3,9 @@ package com.example.recipesapp.presentation.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.example.recipesapp.data.remote.AuthApiException
+import com.example.recipesapp.domain.usecase.LoginUseCase
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -12,7 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class AuthViewModel : ViewModel() {
+class AuthViewModel(
+    private val loginUseCase: LoginUseCase
+) : ViewModel() {
 
     private val _state = MutableStateFlow(AuthState())
     val state: StateFlow<AuthState> = _state.asStateFlow()
@@ -52,6 +57,8 @@ class AuthViewModel : ViewModel() {
 
     private fun submitSignIn() {
         val current = _state.value
+        if (current.isLoading) return
+
         val usernameError = validateUsername(current.username)
         val passwordError = validatePassword(current.password)
 
@@ -70,9 +77,49 @@ class AuthViewModel : ViewModel() {
         }
 
         val cleanUsername = current.username.trim()
-        Logger.i("Auth") { "Sign in succeeded for user: $cleanUsername" }
+        val password = current.password
+
         viewModelScope.launch {
-            _effect.emit(AuthEffect.SignInSuccess(cleanUsername))
+            _state.update { it.copy(isLoading = true) }
+
+            loginUseCase(cleanUsername, password)
+                .onSuccess { user ->
+                    _state.update { it.copy(isLoading = false) }
+                    Logger.i("Auth") { "Sign in succeeded for user: ${user.username}" }
+                    _effect.emit(AuthEffect.SignInSuccess(user.username))
+                }
+                .onFailure { throwable ->
+                    _state.update { it.copy(isLoading = false) }
+                    val authError = mapError(throwable)
+                    Logger.w("Auth") { "Sign in failed with error: $authError (${throwable.message})" }
+                    _effect.emit(AuthEffect.ShowError(authError))
+                }
+        }
+    }
+
+    private fun mapError(throwable: Throwable): AuthError {
+        return when (throwable) {
+            is AuthApiException -> when {
+                throwable.statusCode == 400 || throwable.statusCode == 401 -> AuthError.InvalidCredentials
+                !throwable.message.isNullOrBlank() -> AuthError.Server(throwable.message!!)
+                else -> AuthError.Unknown
+            }
+
+            is HttpRequestTimeoutException -> AuthError.Network
+
+            else -> {
+                val className = throwable::class.simpleName.orEmpty()
+                if (className.contains("UnresolvedAddress") ||
+                    className.contains("Connect") ||
+                    className.contains("IOException") ||
+                    className.contains("Socket") ||
+                    className.contains("UnknownHost")
+                ) {
+                    AuthError.Network
+                } else {
+                    AuthError.Unknown
+                }
+            }
         }
     }
 

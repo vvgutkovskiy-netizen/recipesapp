@@ -9,6 +9,8 @@
     <string name="btn_skip">Пропустити</string>
     <string name="btn_start">Почати</string>
     <string name="home_title">Рецепти</string>
+    <string name="home_subtitle">Ви увійшли як %1$s</string>
+    <string name="btn_logout">Вийти</string>
     <string name="btn_reset_onboarding">Показати онбординг знову</string>
 
     <string name="auth_title">Вхід</string>
@@ -20,10 +22,14 @@
     <string name="auth_btn_sign_in">Увійти</string>
     <string name="auth_show_password">Показати</string>
     <string name="auth_hide_password">Сховати</string>
+    <string name="auth_demo_hint">Демо-акаунт: emilys / emilyspass</string>
     <string name="auth_error_username_empty">Ім’я користувача не може бути порожнім</string>
     <string name="auth_error_username_short">Ім’я користувача має містити щонайменше 3 символи</string>
     <string name="auth_error_username_spaces">Ім’я користувача не може містити пробіли</string>
     <string name="auth_error_password_empty">Пароль не може бути порожнім</string>
     <string name="auth_error_password_short">Пароль має містити щонайменше 6 символів</string>
+    <string name="auth_error_invalid_credentials">Невірне ім’я користувача або пароль</string>
+    <string name="auth_error_network">Помилка мережі. Перевірте підключення до інтернету</string>
+    <string name="auth_error_unknown">Не вдалося увійти. Спробуйте ще раз</string>
     <string name="auth_success_message">З поверненням, %1$s!</string>
 </resources>
