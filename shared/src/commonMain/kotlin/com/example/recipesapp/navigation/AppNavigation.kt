@@ -10,6 +10,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.example.recipesapp.presentation.auth.AuthScreen
 import com.example.recipesapp.presentation.auth.AuthViewModel
 import com.example.recipesapp.presentation.home.HomeScreen
+import com.example.recipesapp.presentation.home.HomeViewModel
 import com.example.recipesapp.presentation.main.MainViewModel
 import com.example.recipesapp.presentation.onboarding.OnboardingScreen
 import com.example.recipesapp.presentation.onboarding.OnboardingViewModel
@@ -69,17 +70,14 @@ fun AppNavigation(
                 }
 
                 is AppRoute.Home -> NavEntry(route) {
+                    val homeViewModel: HomeViewModel = koinViewModel()
                     HomeScreen(
                         username = route.username,
+                        viewModel = homeViewModel,
                         onLogout = {
                             mainViewModel.logout()
                             backStack.clear()
                             backStack.add(AppRoute.Auth)
-                        },
-                        onResetOnboarding = {
-                            mainViewModel.resetOnboarding()
-                            backStack.clear()
-                            backStack.add(AppRoute.Onboarding)
                         }
                     )
                 }

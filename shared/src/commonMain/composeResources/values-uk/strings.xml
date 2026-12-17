@@ -12,6 +12,19 @@
     <string name="home_subtitle">Ви увійшли як %1$s</string>
     <string name="btn_logout">Вийти</string>
     <string name="btn_reset_onboarding">Показати онбординг знову</string>
+    <string name="btn_refresh">Оновити</string>
+    <string name="btn_retry">Повторити</string>
+    <string name="btn_back">Назад</string>
+
+    <string name="recipes_loading_error">Не вдалося завантажити рецепти</string>
+    <string name="recipes_append_error">Не вдалося довантажити наступну сторінку</string>
+    <string name="recipes_empty">Рецептів не знайдено</string>
+    <string name="recipes_select_prompt">Оберіть рецепт зі списку, щоб переглянути інгредієнти та кроки приготування</string>
+    <string name="recipe_ingredients_title">Інгредієнти</string>
+    <string name="recipe_instructions_title">Приготування</string>
+    <string name="recipe_time_min">%1$d хв</string>
+    <string name="recipe_servings">%1$d порц.</string>
+    <string name="recipe_calories">%1$d ккал</string>
 
     <string name="auth_title">Вхід</string>
     <string name="auth_subtitle">Увійдіть, щоб знаходити та зберігати улюблені рецепти</string>

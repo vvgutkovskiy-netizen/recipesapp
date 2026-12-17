@@ -39,6 +39,8 @@ kotlin {
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
+            implementation(libs.androidx.paging.common)
+            implementation(libs.androidx.paging.compose)
             implementation(libs.compose.material3.adaptive)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.cio)
