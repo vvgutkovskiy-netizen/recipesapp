@@ -1,0 +1,13 @@
+<resources>
+    <string name="onboarding_title_1">Вітаємо у RecipesApp</string>
+    <string name="onboarding_desc_1">Відкривайте сотні смачних рецептів з усього світу.</string>
+    <string name="onboarding_title_2">Готуйте як шеф</string>
+    <string name="onboarding_desc_2">Покрокові інструкції, інгредієнти та час приготування в одному місці.</string>
+    <string name="onboarding_title_3">Зберігайте улюблене</string>
+    <string name="onboarding_desc_3">Додавайте страви до списку обраних та готуйте будь-коли.</string>
+    <string name="btn_next">Далі</string>
+    <string name="btn_skip">Пропустити</string>
+    <string name="btn_start">Почати</string>
+    <string name="home_title">Рецепти</string>
+    <string name="btn_reset_onboarding">Показати онбординг знову</string>
+</resources>

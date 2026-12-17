@@ -1,0 +1,13 @@
+<resources>
+    <string name="onboarding_title_1">Welcome to RecipesApp</string>
+    <string name="onboarding_desc_1">Discover hundreds of delicious recipes from around the world.</string>
+    <string name="onboarding_title_2">Cook Like a Pro</string>
+    <string name="onboarding_desc_2">Step-by-step instructions, ingredients, and prep time in one place.</string>
+    <string name="onboarding_title_3">Save Your Favorites</string>
+    <string name="onboarding_desc_3">Keep track of meals you love and cook them anytime.</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_skip">Skip</string>
+    <string name="btn_start">Get Started</string>
+    <string name="home_title">Recipes</string>
+    <string name="btn_reset_onboarding">Show Onboarding Again</string>
+</resources>
