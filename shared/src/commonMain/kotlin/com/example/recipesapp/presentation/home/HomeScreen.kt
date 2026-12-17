@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +29,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -43,6 +48,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +68,8 @@ import androidx.window.core.layout.WindowWidthSizeClass
 import com.example.recipesapp.domain.model.Recipe
 import org.jetbrains.compose.resources.stringResource
 import recipesapp.shared.generated.resources.Res
+import recipesapp.shared.generated.resources.action_remove_saved_recipe
+import recipesapp.shared.generated.resources.action_save_recipe
 import recipesapp.shared.generated.resources.btn_back
 import recipesapp.shared.generated.resources.btn_logout
 import recipesapp.shared.generated.resources.btn_refresh
@@ -73,6 +85,84 @@ import recipesapp.shared.generated.resources.recipes_append_error
 import recipesapp.shared.generated.resources.recipes_empty
 import recipesapp.shared.generated.resources.recipes_loading_error
 import recipesapp.shared.generated.resources.recipes_select_prompt
+import recipesapp.shared.generated.resources.saved_recipes_empty_desc
+import recipesapp.shared.generated.resources.saved_recipes_empty_title
+import recipesapp.shared.generated.resources.tab_recipes
+import recipesapp.shared.generated.resources.tab_saved
+
+private val BookmarkFilledIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "BookmarkFilled",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(17f, 3f)
+            horizontalLineTo(7f)
+            curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f)
+            verticalLineTo(21f)
+            lineTo(12f, 18f)
+            lineTo(19f, 21f)
+            verticalLineTo(5f)
+            curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f)
+            close()
+        }
+    }.build()
+}
+
+private val BookmarkOutlineIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "BookmarkOutline",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd
+        ) {
+            moveTo(17f, 3f)
+            horizontalLineTo(7f)
+            curveTo(5.9f, 3f, 5f, 3.9f, 5f, 5f)
+            verticalLineTo(21f)
+            lineTo(12f, 18f)
+            lineTo(19f, 21f)
+            verticalLineTo(5f)
+            curveTo(19f, 3.9f, 18.1f, 3f, 17f, 3f)
+            close()
+
+            moveTo(17f, 18f)
+            lineTo(12f, 15.82f)
+            lineTo(7f, 18f)
+            verticalLineTo(5f)
+            horizontalLineTo(17f)
+            verticalLineTo(18f)
+            close()
+        }
+    }.build()
+}
+
+private val RecipesListIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "RecipesList",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(3f, 6f); horizontalLineTo(5f); verticalLineTo(8f); horizontalLineTo(3f); close()
+            moveTo(7f, 6f); horizontalLineTo(21f); verticalLineTo(8f); horizontalLineTo(7f); close()
+            moveTo(3f, 11f); horizontalLineTo(5f); verticalLineTo(13f); horizontalLineTo(3f); close()
+            moveTo(7f, 11f); horizontalLineTo(21f); verticalLineTo(13f); horizontalLineTo(7f); close()
+            moveTo(3f, 16f); horizontalLineTo(5f); verticalLineTo(18f); horizontalLineTo(3f); close()
+            moveTo(7f, 16f); horizontalLineTo(21f); verticalLineTo(18f); horizontalLineTo(7f); close()
+        }
+    }.build()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,10 +200,10 @@ fun HomeScreen(
                 title = {
                     Column {
                         Text(
-                            text = if (showingCompactDetail) {
-                                selectedRecipe?.name.orEmpty()
-                            } else {
-                                stringResource(Res.string.home_title)
+                            text = when {
+                                showingCompactDetail -> selectedRecipe?.name.orEmpty()
+                                uiState.activeTab == HomeTab.SAVED -> stringResource(Res.string.tab_saved)
+                                else -> stringResource(Res.string.home_title)
                             },
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
@@ -131,9 +221,17 @@ fun HomeScreen(
                     }
                 },
                 actions = {
-                    if (!showingCompactDetail) {
-                        TextButton(onClick = { recipes.refresh() }) {
-                            Text(stringResource(Res.string.btn_refresh))
+                    if (showingCompactDetail && selectedRecipe != null) {
+                        val isSelectedSaved = selectedRecipe.id in uiState.savedRecipeIds
+                        SaveToggleButton(
+                            isSaved = isSelectedSaved,
+                            onToggle = { viewModel.toggleSaveRecipe(selectedRecipe) }
+                        )
+                    } else {
+                        if (uiState.activeTab == HomeTab.NETWORK) {
+                            TextButton(onClick = { recipes.refresh() }) {
+                                Text(stringResource(Res.string.btn_refresh))
+                            }
                         }
                         TextButton(onClick = onLogout) {
                             Text(stringResource(Res.string.btn_logout))
@@ -141,6 +239,44 @@ fun HomeScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (!showingCompactDetail) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
+                    NavigationBarItem(
+                        selected = uiState.activeTab == HomeTab.NETWORK,
+                        onClick = { viewModel.selectTab(HomeTab.NETWORK) },
+                        icon = {
+                            Icon(
+                                imageVector = RecipesListIcon,
+                                contentDescription = stringResource(Res.string.tab_recipes)
+                            )
+                        },
+                        label = { Text(stringResource(Res.string.tab_recipes)) }
+                    )
+                    NavigationBarItem(
+                        selected = uiState.activeTab == HomeTab.SAVED,
+                        onClick = { viewModel.selectTab(HomeTab.SAVED) },
+                        icon = {
+                            Icon(
+                                imageVector = if (uiState.activeTab == HomeTab.SAVED) {
+                                    BookmarkFilledIcon
+                                } else {
+                                    BookmarkOutlineIcon
+                                },
+                                contentDescription = stringResource(Res.string.tab_saved)
+                            )
+                        },
+                        label = {
+                            val savedCount = uiState.savedRecipes.size
+                            val baseLabel = stringResource(Res.string.tab_saved)
+                            Text(if (savedCount > 0) "$baseLabel ($savedCount)" else baseLabel)
+                        }
+                    )
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -151,14 +287,28 @@ fun HomeScreen(
         ) {
             if (isTwoPane) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    RecipesListPane(
-                        recipes = recipes,
-                        selectedRecipeId = selectedRecipe?.id,
-                        onRecipeClick = viewModel::selectRecipe,
-                        modifier = Modifier
-                            .weight(0.45f)
-                            .fillMaxHeight()
-                    )
+                    if (uiState.activeTab == HomeTab.NETWORK) {
+                        RecipesListPane(
+                            recipes = recipes,
+                            selectedRecipeId = selectedRecipe?.id,
+                            savedRecipeIds = uiState.savedRecipeIds,
+                            onRecipeClick = viewModel::selectRecipe,
+                            onToggleSave = viewModel::toggleSaveRecipe,
+                            modifier = Modifier
+                                .weight(0.45f)
+                                .fillMaxHeight()
+                        )
+                    } else {
+                        SavedRecipesListPane(
+                            savedRecipes = uiState.savedRecipes,
+                            selectedRecipeId = selectedRecipe?.id,
+                            onRecipeClick = viewModel::selectRecipe,
+                            onToggleSave = viewModel::toggleSaveRecipe,
+                            modifier = Modifier
+                                .weight(0.45f)
+                                .fillMaxHeight()
+                        )
+                    }
 
                     VerticalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
@@ -172,6 +322,9 @@ fun HomeScreen(
                         if (selectedRecipe != null) {
                             RecipeDetailPane(
                                 recipe = selectedRecipe,
+                                isSaved = selectedRecipe.id in uiState.savedRecipeIds,
+                                showSaveButton = true,
+                                onToggleSave = { viewModel.toggleSaveRecipe(selectedRecipe) },
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
@@ -183,13 +336,26 @@ fun HomeScreen(
                 if (selectedRecipe != null) {
                     RecipeDetailPane(
                         recipe = selectedRecipe,
+                        isSaved = selectedRecipe.id in uiState.savedRecipeIds,
+                        showSaveButton = false,
+                        onToggleSave = { viewModel.toggleSaveRecipe(selectedRecipe) },
                         modifier = Modifier.fillMaxSize()
                     )
-                } else {
+                } else if (uiState.activeTab == HomeTab.NETWORK) {
                     RecipesListPane(
                         recipes = recipes,
                         selectedRecipeId = null,
+                        savedRecipeIds = uiState.savedRecipeIds,
                         onRecipeClick = viewModel::selectRecipe,
+                        onToggleSave = viewModel::toggleSaveRecipe,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    SavedRecipesListPane(
+                        savedRecipes = uiState.savedRecipes,
+                        selectedRecipeId = null,
+                        onRecipeClick = viewModel::selectRecipe,
+                        onToggleSave = viewModel::toggleSaveRecipe,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -199,10 +365,94 @@ fun HomeScreen(
 }
 
 @Composable
+private fun SaveToggleButton(
+    isSaved: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    IconButton(
+        onClick = onToggle,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = if (isSaved) BookmarkFilledIcon else BookmarkOutlineIcon,
+            contentDescription = stringResource(
+                if (isSaved) Res.string.action_remove_saved_recipe else Res.string.action_save_recipe
+            ),
+            tint = if (isSaved) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+        )
+    }
+}
+
+@Composable
+private fun SavedRecipesListPane(
+    savedRecipes: List<Recipe>,
+    selectedRecipeId: Int?,
+    onRecipeClick: (Recipe) -> Unit,
+    onToggleSave: (Recipe) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (savedRecipes.isEmpty()) {
+        Box(
+            modifier = modifier.padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = BookmarkOutlineIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp),
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                )
+                Text(
+                    text = stringResource(Res.string.saved_recipes_empty_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = stringResource(Res.string.saved_recipes_empty_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    } else {
+        LazyColumn(
+            modifier = modifier,
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(
+                items = savedRecipes,
+                key = { it.id }
+            ) { recipe ->
+                RecipeListItemCard(
+                    recipe = recipe,
+                    isSelected = recipe.id == selectedRecipeId,
+                    isSaved = true,
+                    onClick = { onRecipeClick(recipe) },
+                    onToggleSave = { onToggleSave(recipe) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun RecipesListPane(
     recipes: LazyPagingItems<Recipe>,
     selectedRecipeId: Int?,
+    savedRecipeIds: Set<Int>,
     onRecipeClick: (Recipe) -> Unit,
+    onToggleSave: (Recipe) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val refreshState = recipes.loadState.refresh
@@ -307,7 +557,9 @@ private fun RecipesListPane(
                         RecipeListItemCard(
                             recipe = recipe,
                             isSelected = recipe.id == selectedRecipeId,
-                            onClick = { onRecipeClick(recipe) }
+                            isSaved = recipe.id in savedRecipeIds,
+                            onClick = { onRecipeClick(recipe) },
+                            onToggleSave = { onToggleSave(recipe) }
                         )
                     }
                 }
@@ -349,7 +601,9 @@ private fun RecipesListPane(
 private fun RecipeListItemCard(
     recipe: Recipe,
     isSelected: Boolean,
-    onClick: () -> Unit
+    isSaved: Boolean,
+    onClick: () -> Unit,
+    onToggleSave: () -> Unit
 ) {
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -374,13 +628,13 @@ private fun RecipeListItemCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = recipe.name,
@@ -390,7 +644,7 @@ private fun RecipeListItemCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
@@ -402,6 +656,10 @@ private fun RecipeListItemCard(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
+                SaveToggleButton(
+                    isSaved = isSaved,
+                    onToggle = onToggleSave
+                )
             }
 
             Row(
@@ -439,6 +697,9 @@ private fun RecipeListItemCard(
 @Composable
 private fun RecipeDetailPane(
     recipe: Recipe,
+    isSaved: Boolean,
+    showSaveButton: Boolean,
+    onToggleSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -447,11 +708,24 @@ private fun RecipeDetailPane(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = recipe.name,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = recipe.name,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            if (showSaveButton) {
+                SaveToggleButton(
+                    isSaved = isSaved,
+                    onToggle = onToggleSave
+                )
+            }
+        }
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

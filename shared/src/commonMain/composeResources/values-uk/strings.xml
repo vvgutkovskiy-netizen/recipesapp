@@ -16,6 +16,13 @@
     <string name="btn_retry">Повторити</string>
     <string name="btn_back">Назад</string>
 
+    <string name="tab_recipes">Рецепти</string>
+    <string name="tab_saved">Збережені</string>
+    <string name="saved_recipes_empty_title">Збережених рецептів ще немає</string>
+    <string name="saved_recipes_empty_desc">Натисніть іконку закладки на будь-якому рецепті, щоб зберегти його в локальну базу даних</string>
+    <string name="action_save_recipe">Зберегти рецепт</string>
+    <string name="action_remove_saved_recipe">Видалити зі збережених</string>
+
     <string name="recipes_loading_error">Не вдалося завантажити рецепти</string>
     <string name="recipes_append_error">Не вдалося довантажити наступну сторінку</string>
     <string name="recipes_empty">Рецептів не знайдено</string>

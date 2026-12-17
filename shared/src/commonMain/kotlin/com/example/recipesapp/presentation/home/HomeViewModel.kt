@@ -8,22 +8,61 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.example.recipesapp.domain.model.Recipe
 import com.example.recipesapp.domain.usecase.GetRecipesPageUseCase
+import com.example.recipesapp.domain.usecase.ObserveSavedRecipeIdsUseCase
+import com.example.recipesapp.domain.usecase.ObserveSavedRecipesUseCase
+import com.example.recipesapp.domain.usecase.ToggleSaveRecipeUseCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+enum class HomeTab {
+    NETWORK,
+    SAVED
+}
 
 data class HomeUiState(
-    val selectedRecipe: Recipe? = null
+    val activeTab: HomeTab = HomeTab.NETWORK,
+    val selectedRecipe: Recipe? = null,
+    val savedRecipes: List<Recipe> = emptyList(),
+    val savedRecipeIds: Set<Int> = emptySet()
 )
 
 class HomeViewModel(
-    private val getRecipesPageUseCase: GetRecipesPageUseCase
+    private val getRecipesPageUseCase: GetRecipesPageUseCase,
+    observeSavedRecipesUseCase: ObserveSavedRecipesUseCase,
+    observeSavedRecipeIdsUseCase: ObserveSavedRecipeIdsUseCase,
+    private val toggleSaveRecipeUseCase: ToggleSaveRecipeUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
-    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private val activeTab = MutableStateFlow(HomeTab.NETWORK)
+    private val selectedRecipe = MutableStateFlow<Recipe?>(null)
+
+    val uiState: StateFlow<HomeUiState> = combine(
+        activeTab,
+        selectedRecipe,
+        observeSavedRecipesUseCase(),
+        observeSavedRecipeIdsUseCase()
+    ) { tab, selected, savedList, savedIds ->
+        val validSelected = if (tab == HomeTab.SAVED && selected != null && selected.id !in savedIds) {
+            null
+        } else {
+            selected
+        }
+        HomeUiState(
+            activeTab = tab,
+            selectedRecipe = validSelected,
+            savedRecipes = savedList,
+            savedRecipeIds = savedIds
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = HomeUiState()
+    )
 
     val recipesFlow: Flow<PagingData<Recipe>> = Pager(
         config = PagingConfig(
@@ -37,12 +76,25 @@ class HomeViewModel(
         }
     ).flow.cachedIn(viewModelScope)
 
+    fun selectTab(tab: HomeTab) {
+        if (activeTab.value != tab) {
+            activeTab.value = tab
+            selectedRecipe.value = null
+        }
+    }
+
     fun selectRecipe(recipe: Recipe) {
-        _uiState.update { it.copy(selectedRecipe = recipe) }
+        selectedRecipe.value = recipe
     }
 
     fun clearSelection() {
-        _uiState.update { it.copy(selectedRecipe = null) }
+        selectedRecipe.value = null
+    }
+
+    fun toggleSaveRecipe(recipe: Recipe) {
+        viewModelScope.launch {
+            toggleSaveRecipeUseCase(recipe)
+        }
     }
 
     companion object {

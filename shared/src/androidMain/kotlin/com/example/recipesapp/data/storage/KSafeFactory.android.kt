@@ -9,4 +9,6 @@ fun initAndroidContext(context: Context) {
     appContext = context.applicationContext
 }
 
+internal fun getAndroidContext(): Context = appContext
+
 actual fun createKSafe(): KSafe = KSafe(appContext)

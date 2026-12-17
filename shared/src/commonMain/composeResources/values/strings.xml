@@ -16,6 +16,13 @@
     <string name="btn_retry">Retry</string>
     <string name="btn_back">Back</string>
 
+    <string name="tab_recipes">Recipes</string>
+    <string name="tab_saved">Saved</string>
+    <string name="saved_recipes_empty_title">No saved recipes yet</string>
+    <string name="saved_recipes_empty_desc">Tap the bookmark icon on any recipe to save it to the local database</string>
+    <string name="action_save_recipe">Save recipe</string>
+    <string name="action_remove_saved_recipe">Remove from saved</string>
+
     <string name="recipes_loading_error">Failed to load recipes</string>
     <string name="recipes_append_error">Failed to load more recipes</string>
     <string name="recipes_empty">No recipes found</string>
