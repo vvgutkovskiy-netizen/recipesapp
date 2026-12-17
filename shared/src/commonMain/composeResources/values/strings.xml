@@ -10,4 +10,20 @@
     <string name="btn_start">Get Started</string>
     <string name="home_title">Recipes</string>
     <string name="btn_reset_onboarding">Show Onboarding Again</string>
+
+    <string name="auth_title">Sign In</string>
+    <string name="auth_subtitle">Sign in to explore and save your favorite recipes</string>
+    <string name="auth_username_label">Username</string>
+    <string name="auth_username_placeholder">Enter username</string>
+    <string name="auth_password_label">Password</string>
+    <string name="auth_password_placeholder">Enter password</string>
+    <string name="auth_btn_sign_in">Sign In</string>
+    <string name="auth_show_password">Show</string>
+    <string name="auth_hide_password">Hide</string>
+    <string name="auth_error_username_empty">Username cannot be empty</string>
+    <string name="auth_error_username_short">Username must be at least 3 characters</string>
+    <string name="auth_error_username_spaces">Username cannot contain spaces</string>
+    <string name="auth_error_password_empty">Password cannot be empty</string>
+    <string name="auth_error_password_short">Password must be at least 6 characters</string>
+    <string name="auth_success_message">Welcome back, %1$s!</string>
 </resources>
